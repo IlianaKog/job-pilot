@@ -102,11 +102,22 @@ export default function Tailor({ job, onBack }) {
           <h3>Cover letter</h3>
           <Item item={cv.cover_letter} accepted={!!accepted.letter} onToggle={() => toggle("letter")} />
 
-          {cv.gaps.length > 0 && (
+          {(cv.gaps.length > 0 || (cv.nice_to_have_gaps ?? []).length > 0) && (
             <>
               <h3>Κενά (δεν μπήκαν στο CV)</h3>
               <p className="muted">Η αγγελία τα ζητά, αλλά το προφίλ σου δεν τα δείχνει:</p>
-              <div className="chips">{cv.gaps.map((g) => <span key={g} className="chip miss">{g}</span>)}</div>
+              {cv.gaps.length > 0 && (
+                <div className="chips">
+                  <span className="small muted">Απαραίτητα:</span>
+                  {cv.gaps.map((g) => <span key={g} className="chip miss">{g}</span>)}
+                </div>
+              )}
+              {(cv.nice_to_have_gaps ?? []).length > 0 && (
+                <div className="chips">
+                  <span className="small muted">Προτιμητέα:</span>
+                  {cv.nice_to_have_gaps.map((g) => <span key={g} className="chip nice">{g}</span>)}
+                </div>
+              )}
             </>
           )}
           <p><button onClick={exportText}>Αντιγραφή αποδεκτού CV</button></p>

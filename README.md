@@ -150,7 +150,6 @@ The automated tests (23) cover: deduplication and idempotent storage, profile id
 
 1. **Docker**: Dockerfiles for api, worker and web, and a compose file with Postgres + pgvector.
 2. **Postgres and migrations** (Alembic): SQLite with `create_all` is used now. Table changes require deleting `backend/jobpilot.db`.
-3. Showing `nice_to_have_gaps` in the frontend.
-4. Using job level (junior/senior) in the score.
-5. Exporting the final CV to PDF/DOCX (only copy-as-text exists now).
-6. Login, if the app will serve more than one person.
+3. Using job level (junior/senior) in the score.
+4. Exporting the final CV to PDF/DOCX (only copy-as-text exists now).
+5. Login, if the app will serve more than one person.
