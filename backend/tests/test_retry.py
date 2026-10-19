@@ -1,0 +1,48 @@
+import httpx
+import pytest
+
+from app.services import llm
+
+
+class FakeClient:
+    """Stands in for httpx.AsyncClient, answering with a scripted list of status codes."""
+
+    def __init__(self, statuses):
+        self.statuses = statuses
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+    async def post(self, url, json=None, headers=None):
+        code = self.statuses.pop(0)
+        return httpx.Response(code, json={"ok": code == 200}, request=httpx.Request("POST", url))
+
+
+@pytest.fixture(autouse=True)
+def no_sleep(monkeypatch):
+    async def instant(_):
+        pass
+
+    monkeypatch.setattr(llm.asyncio, "sleep", instant)
+
+
+async def test_retries_503_then_succeeds(monkeypatch):
+    statuses = [503, 503, 200]
+    monkeypatch.setattr(llm.httpx, "AsyncClient", lambda **kw: FakeClient(statuses))
+    resp = await llm.post_with_retry("http://x", {}, "k")
+    assert resp.status_code == 200 and statuses == []
+
+
+async def test_does_not_retry_client_errors(monkeypatch):
+    statuses = [404, 200]
+    monkeypatch.setattr(llm.httpx, "AsyncClient", lambda **kw: FakeClient(statuses))
+    assert (await llm.post_with_retry("http://x", {}, "k")).status_code == 404
+    assert statuses == [200]  # second answer was never requested
+
+
+async def test_gives_up_after_all_retries(monkeypatch):
+    monkeypatch.setattr(llm.httpx, "AsyncClient", lambda **kw: FakeClient([503] * 4))
+    assert (await llm.post_with_retry("http://x", {}, "k")).status_code == 503
