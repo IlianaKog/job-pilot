@@ -29,6 +29,16 @@ def no_sleep(monkeypatch):
     monkeypatch.setattr(llm.asyncio, "sleep", instant)
 
 
+def test_retry_delay_reads_header_and_google_body():
+    req = httpx.Request("POST", "http://x")
+    assert llm.retry_delay(httpx.Response(429, headers={"retry-after": "7"}, request=req)) == 7
+    body = '{"error": {"details": [{"retryDelay": "34s"}]}}'
+    assert llm.retry_delay(httpx.Response(429, text=body, request=req)) == 34
+    assert llm.retry_delay(httpx.Response(429, text="{}", request=req)) is None
+    assert llm.retry_delay(httpx.Response(429, text='"retryDelay": "900s"', request=req)) == llm.MAX_SERVER_DELAY
+    assert llm.retry_delay(None) is None
+
+
 async def test_retries_503_then_succeeds(monkeypatch):
     statuses = [503, 503, 200]
     monkeypatch.setattr(llm.httpx, "AsyncClient", lambda **kw: FakeClient(statuses))

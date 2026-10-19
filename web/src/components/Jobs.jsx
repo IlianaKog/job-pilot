@@ -43,14 +43,14 @@ export default function Jobs({ onTailor }) {
 
   const search = (e) => {
     e.preventDefault();
-    run("Αναζήτηση θέσεων…", async () => {
+    run("Searching for jobs…", async () => {
       const s = await api.createSearch({
         role: form.role,
         location: form.location || null,
         remote: form.remote,
       });
       const { added } = await api.collect(s.id);
-      setStatus(`Προστέθηκαν ${added} νέες θέσεις`);
+      setStatus(`Added ${added} new jobs`);
     });
   };
 
@@ -58,17 +58,17 @@ export default function Jobs({ onTailor }) {
 
   return (
     <section>
-      <h2>Θέσεις</h2>
+      <h2>Jobs</h2>
       <form className="row" onSubmit={search}>
-        <input placeholder="Ρόλος (π.χ. react developer)" value={form.role} required
+        <input placeholder="Role (e.g. react developer)" value={form.role} required
                onChange={(e) => setForm({ ...form, role: e.target.value })} />
-        <input placeholder="Πόλη / χώρα" value={form.location}
+        <input placeholder="City / country" value={form.location}
                onChange={(e) => setForm({ ...form, location: e.target.value })} />
         <label><input type="checkbox" checked={form.remote}
                onChange={(e) => setForm({ ...form, remote: e.target.checked })} /> Remote</label>
-        <button disabled={busy}>Αναζήτηση</button>
-        <button type="button" disabled={busy} onClick={() => run("Υπολογισμός ταιριάσματος…", () => api.runMatches(10))}>
-          Βαθμολόγηση (top 10)
+        <button disabled={busy}>Search</button>
+        <button type="button" disabled={busy} onClick={() => run("Scoring matches…", () => api.runMatches(10))}>
+          Score top 10
         </button>
       </form>
       {status && <p className="muted">{status}</p>}
@@ -96,14 +96,14 @@ export default function Jobs({ onTailor }) {
             )}
             <div className="row">
               <button disabled={saved.has(j.id)} onClick={() => run("", () => api.saveApplication(j.id))}>
-                {saved.has(j.id) ? "Αποθηκευμένη" : "Αποθήκευση"}
+                {saved.has(j.id) ? "Saved" : "Save"}
               </button>
-              <button onClick={() => onTailor(j)}>Προσαρμογή CV</button>
+              <button onClick={() => onTailor(j)}>Tailor CV</button>
             </div>
           </div>
         );
       })}
-      {jobs.length === 0 && <p className="muted">Δεν υπάρχουν θέσεις ακόμα. Κάνε μια αναζήτηση.</p>}
+      {jobs.length === 0 && <p className="muted">No jobs yet. Run a search.</p>}
     </section>
   );
 }

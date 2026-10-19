@@ -23,6 +23,7 @@ from .texts import job_text, profile_text  # noqa: F401  (re-exported for other 
 W_MUST, W_NICE, W_SIM = 0.65, 0.15, 0.20
 # Typical cosine range for related texts; maps similarity onto 0..1
 SIM_LOW, SIM_HIGH = 0.3, 0.8
+EMBED_CHUNK = 20
 
 
 @dataclass
@@ -57,22 +58,25 @@ def score_match(profile: Profile, spec: JobSpec, similarity: float) -> Assessmen
 
 def summarize(matched: list[str], missing: list[str]) -> str:
     if matched and missing:
-        return f"Ταιριάζεις σε {', '.join(matched[:4])}, λείπει {', '.join(missing[:3])}."
+        return f"You match {', '.join(matched[:4])}; missing {', '.join(missing[:3])}."
     if matched:
-        return f"Ταιριάζεις σε {', '.join(matched[:4])}. Δεν λείπει κάποια βασική απαίτηση."
+        return f"You match {', '.join(matched[:4])}. No key requirement is missing."
     if missing:
-        return f"Λείπουν βασικές απαιτήσεις: {', '.join(missing[:3])}."
-    return "Η αγγελία δεν αναφέρει συγκεκριμένες δεξιότητες· το σκορ βασίζεται στην ομοιότητα κειμένου."
+        return f"Key requirements missing: {', '.join(missing[:3])}."
+    return "The posting lists no specific skills; the score is based on text similarity."
 
 
 async def ensure_embeddings(session: Session, profile_row: ProfileRow, jobs: list[Job]) -> None:
     if profile_row.embedding is None:
         [profile_row.embedding] = await embed([profile_text(Profile.model_validate(profile_row.data))])
-    missing = [j for j in jobs if j.embedding is None]
-    if missing:
-        for job, vec in zip(missing, await embed([job_text(j) for j in missing])):
-            job.embedding = vec
     session.commit()
+    missing = [j for j in jobs if j.embedding is None]
+    # saved chunk by chunk: if the provider's quota runs out midway, finished work is kept for the next run
+    for i in range(0, len(missing), EMBED_CHUNK):
+        chunk = missing[i : i + EMBED_CHUNK]
+        for job, vec in zip(chunk, await embed([job_text(j) for j in chunk])):
+            job.embedding = vec
+        session.commit()
 
 
 async def run_matching(session: Session, profile_row: ProfileRow, top_n: int = 10) -> list[Match]:

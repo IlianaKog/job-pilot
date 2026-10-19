@@ -2,11 +2,25 @@
 
 import math
 
+import asyncio
+
 from ..config import settings
 from .llm import LLMError, post_with_retry
 
-BATCH = 20
-MAX_CHARS = 6000
+BATCH = 10  # small batches: each text counts toward the provider's per-minute request limit
+MAX_CHARS = 3000
+PAUSE = 1.0  # seconds between batches, to stay under per-minute limits
+
+
+def parse_embeddings(payload: dict, expected: int) -> list[list[float]]:
+    """Providers differ: some (e.g. Gemini's OpenAI-compatible endpoint) omit `index`; then the order is the order."""
+    data = payload.get("data") or []
+    if all("index" in d for d in data):
+        data = sorted(data, key=lambda d: d["index"])
+    vectors = [d["embedding"] for d in data]
+    if len(vectors) != expected:
+        raise LLMError(f"Embedding response has {len(vectors)} vectors, expected {expected}")
+    return vectors
 
 
 async def embed(texts: list[str]) -> list[list[float]]:
@@ -16,14 +30,15 @@ async def embed(texts: list[str]) -> list[list[float]]:
         raise LLMError("LLM_API_KEY (or EMBEDDING_API_KEY) is not set")
     out: list[list[float]] = []
     for i in range(0, len(texts), BATCH):
+        if i:
+            await asyncio.sleep(PAUSE)
         batch = [t[:MAX_CHARS] or " " for t in texts[i : i + BATCH]]
         resp = await post_with_retry(
             f"{base}/embeddings", {"model": settings.embedding_model, "input": batch}, key
         )
         if resp.status_code != 200:
             raise LLMError(f"Embedding request failed: {resp.status_code} {resp.text[:300]}")
-        data = sorted(resp.json()["data"], key=lambda d: d["index"])
-        out.extend(d["embedding"] for d in data)
+        out.extend(parse_embeddings(resp.json(), len(batch)))
     return out
 
 

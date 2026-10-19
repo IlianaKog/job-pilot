@@ -8,7 +8,7 @@ Upload your CV once. The app collects open positions from legitimate sources, sc
 
 1. **Upload CV** (PDF/DOCX) → an LLM turns it into a structured profile (skills, experience, projects, education).
 2. **Search** (role, city or remote) → connectors collect jobs, daily via the worker or manually.
-3. **Matching** → every job gets a 0–100 score with an explanation, e.g. "You match React and Docker, Kubernetes is missing" (the explanation text is currently generated in Greek).
+3. **Matching** → every job gets a 0–100 score with an explanation, e.g. "You match React and Docker, Kubernetes is missing".
 4. **Tailor** → a new CV and cover letter for that specific posting, shown in a diff view next to the original.
 5. **Tracker** → kanban: Saved → Applied → Interview → Offer.
 
@@ -140,7 +140,7 @@ The automated tests (23) cover: deduplication and idempotent storage, profile id
 ## Known limitations
 
 - The term check is heuristic: it does not catch false claims written in plain words (e.g. "led a team"), and for Greek text it only checks numbers and Latin-script terms. Fix: a second LLM as reviewer.
-- The matching explanation is a fixed Greek template, not free text.
+- The matching explanation is a fixed English template, not free text.
 - The score weights (65/15/20) and the similarity range (0.3–0.8) are estimates not tuned on real data. The score ignores seniority (junior/senior), although the spec already extracts it.
 - Scanned PDFs (images) are not supported; OCR is needed.
 - Embedding comparison runs in Python over JSON. Fine for hundreds of jobs.

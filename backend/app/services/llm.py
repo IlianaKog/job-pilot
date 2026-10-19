@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+
 from typing import TypeVar
 
 import httpx
@@ -21,6 +22,20 @@ RETRYABLE = {429, 500, 502, 503, 504}
 BACKOFF = (2, 5, 12)  # seconds to wait before retry 1, 2, 3
 
 
+MAX_SERVER_DELAY = 65  # never wait longer than this for a server-suggested delay
+
+
+def retry_delay(resp: httpx.Response | None) -> float | None:
+    """Delay the server asks for: Retry-After header, or Google's `"retryDelay": "34s"` in the body."""
+    if resp is None:
+        return None
+    header = resp.headers.get("retry-after")
+    if header and header.replace(".", "", 1).isdigit():
+        return min(float(header), MAX_SERVER_DELAY)
+    match = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', resp.text)
+    return min(float(match.group(1)), MAX_SERVER_DELAY) if match else None
+
+
 async def post_with_retry(url: str, body: dict, api_key: str) -> httpx.Response:
     """POST with retries on transient errors (rate limit / overloaded model)."""
     resp = None
@@ -33,7 +48,7 @@ async def post_with_retry(url: str, body: dict, api_key: str) -> httpx.Response:
             if resp is not None and resp.status_code not in RETRYABLE:
                 return resp
             if attempt < len(BACKOFF):
-                await asyncio.sleep(BACKOFF[attempt])
+                await asyncio.sleep(retry_delay(resp) or BACKOFF[attempt])
     if resp is None:
         raise LLMError("LLM request failed: could not reach the provider")
     return resp

@@ -44,11 +44,11 @@ export default function Tracker() {
                 <a href={a.job.url} target="_blank" rel="noreferrer"><strong>{a.job.title}</strong></a>
                 <div className="muted">{a.job.company}</div>
                 <textarea
-                  placeholder="Σημειώσεις…"
+                  placeholder="Notes…"
                   defaultValue={a.notes}
                   onBlur={(e) => e.target.value !== a.notes && api.updateApplication(a.id, { notes: e.target.value })}
                 />
-                <button className="small" onClick={() => api.deleteApplication(a.id).then(load)}>Αφαίρεση</button>
+                <button className="small" onClick={() => api.deleteApplication(a.id).then(load)}>Remove</button>
               </div>
             ))}
           </div>

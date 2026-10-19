@@ -5,8 +5,8 @@ import Tailor from "./components/Tailor.jsx";
 import Tracker from "./components/Tracker.jsx";
 
 const TABS = [
-  ["profile", "Προφίλ"],
-  ["jobs", "Θέσεις"],
+  ["profile", "Profile"],
+  ["jobs", "Jobs"],
   ["tracker", "Tracker"],
 ];
 
