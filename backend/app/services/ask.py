@@ -74,5 +74,8 @@ def check_answer(raw: RawAnswer, profile: Profile) -> AnswerOut:
 
 
 async def ask(profile: Profile, cv_text: str, question: str, history: list[Turn]) -> AnswerOut:
-    raw = await llm.complete_json(SYSTEM, build_prompt(profile, cv_text, question, history), RawAnswer)
+    # someone is waiting on screen: fail fast instead of retrying for minutes
+    raw = await llm.complete_json(
+        SYSTEM, build_prompt(profile, cv_text, question, history), RawAnswer, retries=1, fast=True
+    )
     return check_answer(raw, profile)
