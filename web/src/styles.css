@@ -192,6 +192,41 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .entry-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .entry-head .muted { font-size: 13px; white-space: nowrap; }
 
+/* ---------- Ask about the CV ---------- */
+.ask { margin-top: 20px; }
+.ask-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ask-head h3 { margin: 0; }
+.ask-head p { margin: 2px 0 8px; }
+button.suggestion {
+  font-size: 13px; padding: 5px 12px; border-radius: 999px; box-shadow: none;
+  background: var(--surface-2); color: var(--fg-2); border-color: var(--line);
+}
+button.suggestion:hover:not(:disabled) { background: var(--accent-soft); border-color: #c7d2fe; color: var(--accent); }
+.messages {
+  display: flex; flex-direction: column; gap: 12px; margin: 12px 0;
+  max-height: 460px; overflow-y: auto; padding: 4px 2px;
+}
+.msg { display: flex; flex-direction: column; max-width: 85%; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.assistant { align-self: flex-start; }
+.bubble { padding: 10px 14px; border-radius: 14px; font-size: 14px; white-space: pre-wrap; }
+.msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.msg.assistant .bubble { background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); border-bottom-left-radius: 4px; }
+.bubble.typing { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.not-found {
+  display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  color: var(--warn); background: var(--warn-soft); border: 1px solid var(--warn-line);
+}
+.sources { margin-top: 6px; font-size: 13px; }
+.sources summary { cursor: pointer; color: var(--muted); }
+.sources summary:hover { color: var(--accent); }
+.sources blockquote {
+  margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid #c7d2fe;
+  background: var(--surface); color: var(--fg-2); border-radius: 0 6px 6px 0;
+}
+.ask-input { display: flex; gap: 8px; margin-top: 12px; }
+.ask-input input { flex: 1; min-width: 0; }
+
 /* ---------- Jobs ---------- */
 .job { transition: box-shadow .15s, border-color .15s; }
 .job:hover { box-shadow: var(--shadow-lg); border-color: var(--line-strong); }

@@ -30,6 +30,7 @@ export const api = {
     form.append("file", file);
     return request("/profile/upload", { method: "POST", body: form });
   },
+  askCv: (question, history) => request("/profile/ask", json("POST", { question, history })),
   createSearch: (s) => request("/searches", json("POST", s)),
   listSearches: () => request("/searches"),
   collect: (id) => request(`/searches/${id}/collect`, { method: "POST" }),

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import AskCv from "./AskCv.jsx";
 
 const initials = (name) =>
   (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
@@ -8,6 +9,7 @@ export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [uploads, setUploads] = useState(0);
 
   useEffect(() => {
     api.getProfile().then(setProfile).catch((e) => e.status !== 404 && setError(e.message));
@@ -20,6 +22,7 @@ export default function Profile() {
     setError("");
     try {
       setProfile(await api.uploadCv(file));
+      setUploads((n) => n + 1);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -99,6 +102,9 @@ export default function Profile() {
           ))}
         </div>
       )}
+
+      {/* a new upload remounts it, so the conversation starts fresh */}
+      {profile && <AskCv key={uploads} />}
     </section>
   );
 }

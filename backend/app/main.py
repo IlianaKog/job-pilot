@@ -11,8 +11,10 @@ from sqlalchemy.orm import Session
 
 from .db import get_session, init_db
 from .models import Application, Job, Match, ProfileRow, Search, SearchJob, TailoredRow
+from .schemas.ask import AnswerOut, AskIn
 from .schemas.profile import Profile
 from .schemas.tailor import TailoredCV
+from .services import ask as ask_service
 from .services import cv, jobspec, matching
 from .services import tailor as tailor_service
 from .services.collect import collect_for_search
@@ -90,6 +92,15 @@ def get_profile(session: Session = Depends(get_session)):
     if not row:
         raise HTTPException(404, "No profile yet: upload a CV first")
     return Profile.model_validate(row.data)
+
+
+@app.post("/profile/ask", response_model=AnswerOut)
+async def ask_about_cv(body: AskIn, session: Session = Depends(get_session)):
+    row = _latest_profile(session)
+    try:
+        return await ask_service.ask(Profile.model_validate(row.data), row.cv_text, body.question, body.history)
+    except LLMError as exc:
+        raise HTTPException(502, str(exc))
 
 
 class MatchOut(BaseModel):

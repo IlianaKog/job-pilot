@@ -47,6 +47,7 @@ This is not classic RAG: the profile is small and goes into the prompt in full, 
 | CV parsing | Structured extraction: JSON validated with Pydantic, with a retry if invalid. Element ids (`skill:react`, `exp:1:b2`, …) are assigned by **code**, not by the LLM. |
 | Target spec | The LLM reads **only the posting** and returns JSON: must-have and nice-to-have skills, level, role signals, themes, keywords, tone. Stored per job (one call). |
 | Matching | (1) Embeddings and cosine similarity shortlist the top N. (2) The spec is compared with the profile **in code**. |
+| Ask about the CV | The LLM gets the profile (with ids and dates) and the raw CV text, answers only from them, says when the CV has no answer, and cites `source_ids`. Code drops unknown ids and shows each cited part's original text ([ask.py](backend/app/services/ask.py)). |
 | Tailoring | The LLM receives the profile (with ids), the spec and the posting. It selects, orders and rewrites, citing `source_ids`. Code then verifies the result. |
 
 ### Match score
@@ -86,6 +87,7 @@ A single OpenAI-compatible client ([llm.py](backend/app/services/llm.py)) config
 | Endpoint | Purpose |
 |---|---|
 | `POST /profile/upload`, `GET /profile` | Upload a CV (PDF/DOCX, up to 5 MB) and read the profile |
+| `POST /profile/ask` | Ask a question about the uploaded CV (`question`, optional `history`) |
 | `POST/GET /searches`, `POST /searches/{id}/collect` | Searches and manual collection |
 | `GET /jobs` | Jobs (`q`, `remote`, `limit`) |
 | `POST /matches/run?top_n=`, `GET /matches?min_score=` | Run scoring and list results |
