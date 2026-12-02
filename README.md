@@ -36,6 +36,8 @@ Upload your CV once. The app collects open positions from legitimate sources, sc
 
 Remotive, RemoteOK (the app must keep the original URL and credit the source), Arbeitnow, public Greenhouse and Lever boards (company list in `.env`), and Adzuna (free key). There is no scraping of LinkedIn or Indeed. If one source fails, the others continue. Duplicate jobs (same company, title and location) are merged.
 
+Only Adzuna searches by location itself, so every other source's results go through a location filter ([location.py](backend/app/services/location.py)). It knows aliases and big cities (Greece also matches "Athens" and "Αθήνα"). With "remote" ticked it also keeps remote jobs open to that place ("Worldwide", "Europe", "EMEA"). Each search remembers the jobs it found (`search_jobs` table), and the Jobs page can show one search's results or all collected jobs.
+
 ## How AI is used
 
 This is not classic RAG: the profile is small and goes into the prompt in full, so there is nothing to retrieve. The idea behind RAG, answers grounded in specific sources, is present through citations (`source_ids`).

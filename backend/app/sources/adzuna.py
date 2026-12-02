@@ -13,6 +13,10 @@ class Adzuna:
     def __init__(self, app_id: str, app_key: str, country: str = "gr"):
         self.app_id, self.app_key, self.country = app_id, app_key, country
 
+    # Adzuna already searches by location (`where`) and may use local place names, so the
+    # app-side location filter is skipped for it
+    filters_location = True
+
     async def fetch(self, client: httpx.AsyncClient, query: SearchQuery) -> list[JobIn]:
         params = {"app_id": self.app_id, "app_key": self.app_key, "what": query.role, "results_per_page": 50}
         if query.location and not query.remote:

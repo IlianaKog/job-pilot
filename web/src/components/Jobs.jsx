@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
 
+const KEEP_STATUS = Symbol("keep-status");
+
 export default function Jobs({ onTailor }) {
   const [jobs, setJobs] = useState([]);
   const [matches, setMatches] = useState({});
@@ -9,17 +11,21 @@ export default function Jobs({ onTailor }) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searches, setSearches] = useState([]);
+  const [view, setView] = useState(""); // "" = all jobs, otherwise a search id
 
   const load = useCallback(async () => {
-    const [j, m, a] = await Promise.all([
-      api.listJobs(),
+    const [j, m, a, s] = await Promise.all([
+      api.listJobs(view),
       api.listMatches().catch(() => []), // 404 until a CV exists
       api.listApplications(),
+      api.listSearches(),
     ]);
     setJobs(j);
     setMatches(Object.fromEntries(m.map((x) => [x.job_id, x])));
     setSaved(new Set(a.map((x) => x.job.id)));
-  }, []);
+    setSearches(s);
+  }, [view]);
 
   useEffect(() => {
     load().catch((e) => setError(e.message));
@@ -30,9 +36,11 @@ export default function Jobs({ onTailor }) {
     setError("");
     setStatus(label);
     try {
-      await fn();
-      await load();
-      setStatus("");
+      // a search sets its own status and view (changing the view reloads the list)
+      if ((await fn()) !== KEEP_STATUS) {
+        await load();
+        setStatus("");
+      }
     } catch (e) {
       setError(e.message);
       setStatus("");
@@ -49,10 +57,15 @@ export default function Jobs({ onTailor }) {
         location: form.location || null,
         remote: form.remote,
       });
-      const { added } = await api.collect(s.id);
-      setStatus(`Added ${added} new jobs`);
+      const { added, found } = await api.collect(s.id);
+      setView(String(s.id)); // show the results of this search
+      setStatus(`Found ${found} jobs (${added} new)`);
+      return KEEP_STATUS;
     });
   };
+
+  const searchLabel = (s) =>
+    [s.role, s.location, s.remote ? "remote" : null].filter(Boolean).join(" · ");
 
   const sorted = [...jobs].sort((a, b) => (matches[b.id]?.score ?? -1) - (matches[a.id]?.score ?? -1));
 
@@ -80,6 +93,19 @@ export default function Jobs({ onTailor }) {
         </label>
         <button className="primary" disabled={busy}>Search</button>
       </form>
+
+      {searches.length > 0 && (
+        <div className="view-bar">
+          <label htmlFor="view" className="muted small">Showing</label>
+          <select id="view" value={view} onChange={(e) => setView(e.target.value)} disabled={busy}>
+            <option value="">All collected jobs</option>
+            {searches.map((s) => (
+              <option key={s.id} value={String(s.id)}>Search: {searchLabel(s)}</option>
+            ))}
+          </select>
+          <span className="muted small">{jobs.length} jobs</span>
+        </div>
+      )}
 
       {status && (
         <div className="status">
@@ -130,8 +156,17 @@ export default function Jobs({ onTailor }) {
       })}
       {jobs.length === 0 && (
         <div className="empty">
-          <strong>No jobs yet</strong>
-          Enter a role above and press Search.
+          {view ? (
+            <>
+              <strong>No jobs for this search</strong>
+              No source returned a matching job in that location. Try a broader place, tick Remote, or set up Adzuna.
+            </>
+          ) : (
+            <>
+              <strong>No jobs yet</strong>
+              Enter a role above and press Search.
+            </>
+          )}
         </div>
       )}
     </section>

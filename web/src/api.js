@@ -33,7 +33,7 @@ export const api = {
   createSearch: (s) => request("/searches", json("POST", s)),
   listSearches: () => request("/searches"),
   collect: (id) => request(`/searches/${id}/collect`, { method: "POST" }),
-  listJobs: (q) => request(`/jobs?limit=200${q ? `&q=${encodeURIComponent(q)}` : ""}`),
+  listJobs: (searchId) => request(`/jobs?limit=200${searchId ? `&search_id=${searchId}` : ""}`),
   runMatches: (topN) => request(`/matches/run?top_n=${topN}`, { method: "POST" }),
   listMatches: () => request("/matches"),
   tailor: (jobId) => request(`/jobs/${jobId}/tailor`, { method: "POST" }),

@@ -111,6 +111,14 @@ input[type="text"], input:not([type]), textarea {
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   padding: 9px 12px; transition: border-color .15s, box-shadow .15s;
 }
+select {
+  font: inherit; font-size: 14px; color: var(--fg); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  padding: 7px 10px; max-width: 100%;
+}
+select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.view-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
+.view-bar select { flex: 0 1 360px; min-width: 0; }
 input::placeholder, textarea::placeholder { color: #94a3b8; }
 input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }

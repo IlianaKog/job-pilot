@@ -18,8 +18,8 @@ async def collect_all() -> None:
     with SessionLocal() as session:
         for search in session.scalars(select(Search)).all():
             try:
-                added = await collect_for_search(session, search)
-                log.info("search %s (%s): %d new jobs", search.id, search.role, added)
+                added, found = await collect_for_search(session, search)
+                log.info("search %s (%s): %d found, %d new", search.id, search.role, found, added)
             except Exception:
                 log.exception("search %s failed", search.id)
 

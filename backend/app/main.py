@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .db import get_session, init_db
-from .models import Application, Job, Match, ProfileRow, Search, TailoredRow
+from .models import Application, Job, Match, ProfileRow, Search, SearchJob, TailoredRow
 from .schemas.profile import Profile
 from .schemas.tailor import TailoredCV
 from .services import cv, jobspec, matching
@@ -242,7 +242,7 @@ def create_search(body: SearchIn, session: Session = Depends(get_session)):
 
 @app.get("/searches", response_model=list[SearchOut])
 def list_searches(session: Session = Depends(get_session)):
-    return session.scalars(select(Search)).all()
+    return session.scalars(select(Search).order_by(Search.id.desc())).all()
 
 
 @app.post("/searches/{search_id}/collect")
@@ -250,17 +250,21 @@ async def collect_now(search_id: int, session: Session = Depends(get_session)):
     search = session.get(Search, search_id)
     if not search:
         raise HTTPException(404, "search not found")
-    return {"added": await collect_for_search(session, search)}
+    added, found = await collect_for_search(session, search)
+    return {"added": added, "found": found}
 
 
 @app.get("/jobs", response_model=list[JobOut])
 def list_jobs(
     q: str | None = None,
     remote: bool | None = None,
+    search_id: int | None = None,
     limit: int = 50,
     session: Session = Depends(get_session),
 ):
     stmt = select(Job).order_by(Job.first_seen_at.desc()).limit(min(limit, 200))
+    if search_id is not None:
+        stmt = stmt.join(SearchJob, SearchJob.job_id == Job.id).where(SearchJob.search_id == search_id)
     if q:
         stmt = stmt.where(Job.title.ilike(f"%{q}%"))
     if remote is not None:

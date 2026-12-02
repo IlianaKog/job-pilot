@@ -55,6 +55,17 @@ class Job(Base):
     embedding: Mapped[list | None] = mapped_column(JSON, default=None)
 
 
+class SearchJob(Base):
+    """Which jobs each search found (a job can belong to several searches)."""
+
+    __tablename__ = "search_jobs"
+    __table_args__ = (UniqueConstraint("search_id", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    search_id: Mapped[int] = mapped_column(ForeignKey("searches.id"), index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id"))
+
+
 STAGES = ("saved", "applied", "interview", "offer")
 
 

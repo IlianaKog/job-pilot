@@ -2,7 +2,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
 from app.db import Base
-from app.models import Job
+from app.models import Job, Search, SearchJob
 from app.services.collect import dedupe, store_jobs
 from app.sources import JobIn
 
@@ -32,3 +32,18 @@ def test_store_jobs_is_idempotent():
         assert store_jobs(session, jobs) == 2
         assert store_jobs(session, jobs) == 0
         assert session.scalar(select(func.count()).select_from(Job)) == 2
+
+
+def test_store_jobs_links_jobs_to_search():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with sessionmaker(bind=engine)() as session:
+        first, second = Search(role="react"), Search(role="go")
+        session.add_all([first, second])
+        session.commit()
+        assert store_jobs(session, [mk()], first) == 1
+        # an existing job found by another search is linked to it too, without a duplicate job row
+        assert store_jobs(session, [mk(), mk(external_id="2", title="Go Developer")], second) == 1
+        assert store_jobs(session, [mk()], second) == 0
+        links = session.execute(select(SearchJob.search_id, SearchJob.job_id).order_by(SearchJob.id)).all()
+        assert [tuple(l) for l in links] == [(first.id, 1), (second.id, 1), (second.id, 2)]
