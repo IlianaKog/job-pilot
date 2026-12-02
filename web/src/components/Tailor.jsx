@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 
-const BADGE = { verified: "✅ verified", needs_review: "⚠️ needs review", blocked: "❌ blocked" };
+const BADGE = { verified: "Verified", needs_review: "Needs review", blocked: "Blocked" };
 
 function Item({ item, accepted, onToggle }) {
   return (
@@ -12,10 +12,12 @@ function Item({ item, accepted, onToggle }) {
         <div className="muted small">{item.source_ids.join(", ")}</div>
       </div>
       <div className="diff-new">
-        <div className="label">New · {BADGE[item.status]}</div>
+        <div className="label">
+          New <span className={`badge ${item.status}`}>{BADGE[item.status]}</span>
+        </div>
         <p>{item.text}</p>
         {item.issues.map((x) => <div key={x} className="error small">{x}</div>)}
-        <label className="small">
+        <label className="check">
           <input type="checkbox" checked={accepted} onChange={onToggle} /> Include in CV
         </label>
       </div>
@@ -27,6 +29,8 @@ export default function Tailor({ job, onBack }) {
   const [cv, setCv] = useState(null);
   const [accepted, setAccepted] = useState({});
   const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
   function receive(data) {
@@ -40,14 +44,14 @@ export default function Tailor({ job, onBack }) {
   }
 
   async function generate() {
-    setLoading(true);
+    setGenerating(true);
     setError("");
     try {
       receive(await api.tailor(job.id));
     } catch (e) {
       setError(e.message);
     } finally {
-      setLoading(false);
+      setGenerating(false);
     }
   }
 
@@ -65,34 +69,53 @@ export default function Tailor({ job, onBack }) {
       const lines = e.bullets.filter((_, i) => accepted[`${e.exp_id}:${i}`]).map((b) => "• " + b.text);
       if (lines.length) parts.push(`${e.title} · ${e.company}`, ...lines, "");
     });
-    navigator.clipboard.writeText(parts.join("\n"));
+    navigator.clipboard.writeText(parts.join("\n")).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   }
 
   return (
     <section>
-      <button onClick={onBack}>← Back</button>
-      <h2>Tailoring for: {job.title} @ {job.company}</h2>
+      <button className="ghost" onClick={onBack}>← Back to jobs</button>
+      <div className="page-head" style={{ marginTop: 8 }}>
+        <div>
+          <h2>{job.title}</h2>
+          <p>{job.company} · Tailored CV and cover letter</p>
+        </div>
+        {!loading && (
+          <button className={cv ? "" : "primary"} onClick={generate} disabled={generating}>
+            {generating && <span className="spinner" />}
+            {generating ? "Generating…" : cv ? "Regenerate" : "Generate tailored CV"}
+          </button>
+        )}
+      </div>
+
       {error && <p className="error">{error}</p>}
-      {loading && <p>Loading…</p>}
-      {!loading && (
-        <button onClick={generate}>{cv ? "Regenerate" : "Generate tailored CV"}</button>
+      {loading && <div className="status"><span className="spinner" /> Loading…</div>}
+      {!loading && !cv && !generating && (
+        <div className="empty">
+          <strong>No tailored version yet</strong>
+          Generate one to see every change side by side with your original text.
+        </div>
       )}
 
       {cv && (
         <>
-          <p className="muted">
+          <p className="notice">
             The AI may only rephrase what is already in your profile. Review every change before you use it.
           </p>
+
           <h3>Summary</h3>
           <Item item={cv.summary} accepted={!!accepted.summary} onToggle={() => toggle("summary")} />
 
-          <h3>Skills (most relevant first)</h3>
+          <h3>Skills <span className="muted small">most relevant first</span></h3>
           <div className="chips">{cv.skills.map((s) => <span key={s} className="chip">{s}</span>)}</div>
 
           <h3>Experience</h3>
           {cv.experience.map((e) => (
             <div key={e.exp_id}>
-              <strong>{e.title} · {e.company}</strong>
+              <div className="exp-title">{e.title} · <span className="muted">{e.company}</span></div>
               {e.bullets.map((b, i) => (
                 <Item key={i} item={b} accepted={!!accepted[`${e.exp_id}:${i}`]} onToggle={() => toggle(`${e.exp_id}:${i}`)} />
               ))}
@@ -103,9 +126,9 @@ export default function Tailor({ job, onBack }) {
           <Item item={cv.cover_letter} accepted={!!accepted.letter} onToggle={() => toggle("letter")} />
 
           {(cv.gaps.length > 0 || (cv.nice_to_have_gaps ?? []).length > 0) && (
-            <>
-              <h3>Gaps (not added to the CV)</h3>
-              <p className="muted">The posting asks for these, but your profile does not show them:</p>
+            <div className="card" style={{ marginTop: 24 }}>
+              <h3>Gaps <span className="muted small">not added to the CV</span></h3>
+              <p className="muted small" style={{ marginTop: 0 }}>The posting asks for these, but your profile does not show them.</p>
               {cv.gaps.length > 0 && (
                 <div className="chips">
                   <span className="small muted">Required:</span>
@@ -118,9 +141,12 @@ export default function Tailor({ job, onBack }) {
                   {cv.nice_to_have_gaps.map((g) => <span key={g} className="chip nice">{g}</span>)}
                 </div>
               )}
-            </>
+            </div>
           )}
-          <p><button onClick={exportText}>Copy accepted CV</button></p>
+
+          <div className="footer-actions">
+            <button className="primary" onClick={exportText}>{copied ? "✓ Copied" : "Copy accepted CV"}</button>
+          </div>
         </>
       )}
     </section>

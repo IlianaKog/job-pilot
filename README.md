@@ -93,6 +93,22 @@ A single OpenAI-compatible client ([llm.py](backend/app/services/llm.py)) config
 
 Interactive docs: http://127.0.0.1:8000/docs
 
+## Running with Docker
+
+Requires Docker Desktop. Starts four containers: `db` (Postgres 16 with pgvector), `api`, `worker` and `web` (nginx).
+
+```powershell
+copy .env.example .env        # only if you have no .env yet; set LLM_API_KEY
+docker compose up --build -d
+```
+
+- App: http://localhost:3000
+- API docs: http://localhost:8000/docs
+- Logs: `docker compose logs -f api worker`
+- Stop: `docker compose down` (data stays in the `pgdata` volume; `docker compose down -v` deletes it)
+
+In Docker the app uses Postgres, not SQLite: compose overrides `DATABASE_URL`, so the rest of `.env` applies as is. After changing `.env`, run `docker compose up -d` again so the containers are recreated with the new values.
+
 ## Running locally
 
 Requires Python 3.12 and Node 20.

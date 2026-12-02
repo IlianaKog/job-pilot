@@ -58,52 +58,82 @@ export default function Jobs({ onTailor }) {
 
   return (
     <section>
-      <h2>Jobs</h2>
-      <form className="row" onSubmit={search}>
-        <input placeholder="Role (e.g. react developer)" value={form.role} required
-               onChange={(e) => setForm({ ...form, role: e.target.value })} />
-        <input placeholder="City / country" value={form.location}
-               onChange={(e) => setForm({ ...form, location: e.target.value })} />
-        <label><input type="checkbox" checked={form.remote}
-               onChange={(e) => setForm({ ...form, remote: e.target.checked })} /> Remote</label>
-        <button disabled={busy}>Search</button>
-        <button type="button" disabled={busy} onClick={() => run("Scoring matches…", () => api.runMatches(10))}>
+      <div className="page-head">
+        <div>
+          <h2>Jobs</h2>
+          <p>{jobs.length ? `${jobs.length} positions collected` : "Search to collect open positions."}</p>
+        </div>
+        <button type="button" disabled={busy || !jobs.length} onClick={() => run("Scoring matches…", () => api.runMatches(10))}>
           Score top 10
         </button>
+      </div>
+
+      <form className="card toolbar" onSubmit={search}>
+        <input placeholder="Role, e.g. React developer" value={form.role} required
+               onChange={(e) => setForm({ ...form, role: e.target.value })} />
+        <input placeholder="City or country" value={form.location}
+               onChange={(e) => setForm({ ...form, location: e.target.value })} />
+        <label className="check">
+          <input type="checkbox" checked={form.remote}
+                 onChange={(e) => setForm({ ...form, remote: e.target.checked })} />
+          Remote
+        </label>
+        <button className="primary" disabled={busy}>Search</button>
       </form>
-      {status && <p className="muted">{status}</p>}
+
+      {status && (
+        <div className="status">
+          {busy && <span className="spinner" />}
+          {status}
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
 
       {sorted.map((j) => {
         const m = matches[j.id];
         return (
-          <div className="card job" key={j.id}>
+          <article className="card job" key={j.id}>
             <div className="job-head">
               <div>
-                <a href={j.url} target="_blank" rel="noreferrer"><strong>{j.title}</strong></a>
-                <div className="muted">{j.company} · {j.location || "—"} · {j.source}{j.remote ? " · remote" : ""}</div>
+                <a className="job-title" href={j.url} target="_blank" rel="noreferrer">{j.title}</a>
+                <div className="meta">
+                  <span>{j.company}</span>
+                  <span>{j.location || "—"}</span>
+                  <span className="tag">{j.source}</span>
+                  {j.remote && <span className="tag remote">Remote</span>}
+                </div>
               </div>
-              {m && <div className={`score ${m.score >= 70 ? "high" : m.score >= 40 ? "mid" : "low"}`}>{m.score}</div>}
+              {m && (
+                <div className={`score ${m.score >= 70 ? "high" : m.score >= 40 ? "mid" : "low"}`}>
+                  <b>{m.score}</b>
+                  <span>match</span>
+                </div>
+              )}
             </div>
             {m && (
-              <div>
-                <p>{m.summary}</p>
+              <>
+                <p className="job-summary">{m.summary}</p>
                 <div className="chips">
                   {m.matched_skills.map((s) => <span key={s} className="chip ok">✓ {s}</span>)}
                   {m.missing_skills.map((s) => <span key={s} className="chip miss">✗ {s}</span>)}
                 </div>
-              </div>
+              </>
             )}
-            <div className="row">
+            <div className="job-actions">
+              <button className="primary" onClick={() => onTailor(j)}>Tailor CV</button>
               <button disabled={saved.has(j.id)} onClick={() => run("", () => api.saveApplication(j.id))}>
-                {saved.has(j.id) ? "Saved" : "Save"}
+                {saved.has(j.id) ? "✓ Saved" : "Save to tracker"}
               </button>
-              <button onClick={() => onTailor(j)}>Tailor CV</button>
             </div>
-          </div>
+          </article>
         );
       })}
-      {jobs.length === 0 && <p className="muted">No jobs yet. Run a search.</p>}
+      {jobs.length === 0 && (
+        <div className="empty">
+          <strong>No jobs yet</strong>
+          Enter a role above and press Search.
+        </div>
+      )}
     </section>
   );
 }

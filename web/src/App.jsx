@@ -15,25 +15,30 @@ export default function App() {
   const [tailorJob, setTailorJob] = useState(null);
 
   return (
-    <div className="app">
-      <header>
-        <h1>JobPilot</h1>
-        <nav>
-          {TABS.map(([id, label]) => (
-            <button
-              key={id}
-              className={tab === id && !tailorJob ? "active" : ""}
-              onClick={() => {
-                setTailorJob(null);
-                setTab(id);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand">
+            <span className="brand-mark">JP</span>
+            <span className="brand-name">JobPilot</span>
+          </div>
+          <nav className="tabs">
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                className={`tab ${tab === id && !tailorJob ? "active" : ""}`}
+                onClick={() => {
+                  setTailorJob(null);
+                  setTab(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </div>
       </header>
-      <main>
+      <main className="app">
         {tailorJob ? (
           <Tailor job={tailorJob} onBack={() => setTailorJob(null)} />
         ) : tab === "profile" ? (
@@ -44,6 +49,6 @@ export default function App() {
           <Tracker />
         )}
       </main>
-    </div>
+    </>
   );
 }
